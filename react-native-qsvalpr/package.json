@@ -1,0 +1,42 @@
+{
+  "name": "react-native-qsvalpr",
+  "version": "1.0.0",
+  "description": "Vehicle and license plate recognition for React Native, on Android and iOS. Built on the ALPR SDK.",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "react-native": "src/index.tsx",
+  "source": "src/index.tsx",
+  "files": [
+    "src",
+    "android",
+    "ios",
+    "*.podspec"
+  ],
+  "keywords": [
+    "react-native",
+    "alpr",
+    "license plate",
+    "vehicle recognition"
+  ],
+  "license": "SEE LICENSE",
+  "author": "QazSmartVision.AI <info@qazsmartvision.com>",
+  "homepage": "https://github.com/QazSmartVision-AI/ALPR-Demo-React-Native",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "QsvalprSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "ai.qazsmartvision.qsvalpr"
+    }
+  },
+  "devDependencies": {
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "typescript": "^6.0.3",
+    "@types/react": "^19.2.0"
+  }
+}
