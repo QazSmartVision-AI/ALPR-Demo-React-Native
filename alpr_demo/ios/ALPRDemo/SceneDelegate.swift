@@ -30,7 +30,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #endif
     
     reactNativeFactory?.startReactNative(
-      withModuleName: "FaceDemo",
+      withModuleName: "ALPRDemo",
       in: window,
       connectionOptions: connectionOptions
     )

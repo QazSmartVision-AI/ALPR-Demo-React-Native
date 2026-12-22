@@ -20,20 +20,33 @@ Everything runs on the device, with no network connection.
 
 This repository contains the Vehicle Recognition SDK as a React Native package (`react-native-qsvalpr`, which wraps the Android AAR and the iOS XCFramework) and one sample app, **ALPR Demo** (`alpr_demo`). Use the live camera or choose a photo to detect vehicles and read license plates.
 
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/62a6afdd-3490-4a59-b95b-03ffbf43e574"><img src="https://github.com/user-attachments/assets/62a6afdd-3490-4a59-b95b-03ffbf43e574" width="640" alt="Live Camera mode detecting vehicles and reading license plates in highway traffic"></a><br>
+  <em>Recorded in the sample app’s Live Camera mode.</em>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/3ea1dfca-6fab-4c61-8358-170954630c66"><img src="https://github.com/user-attachments/assets/3ea1dfca-6fab-4c61-8358-170954630c66" width="24%" alt="ALPR Demo home screen with live camera and gallery options"></a>
+  <a href="https://github.com/user-attachments/assets/7126ef1e-97a5-4157-a2dd-5fd7d959c130"><img src="https://github.com/user-attachments/assets/7126ef1e-97a5-4157-a2dd-5fd7d959c130" width="24%" alt="Gallery result showing three vehicles and plate 7497"></a>
+  <a href="https://github.com/user-attachments/assets/639e7b2e-a6b6-441c-80f9-9356434dc7e5"><img src="https://github.com/user-attachments/assets/639e7b2e-a6b6-441c-80f9-9356434dc7e5" width="24%" alt="Vehicle and plate settings with confidence thresholds"></a>
+  <a href="https://github.com/user-attachments/assets/bbc2896d-34e2-47ff-9ee7-43f50241f29e"><img src="https://github.com/user-attachments/assets/bbc2896d-34e2-47ff-9ee7-43f50241f29e" width="24%" alt="Quickstart guide with Swift integration code"></a><br>
+  <em>The sample app’s Home, Gallery, Settings, and Quickstart screens.</em>
+</p>
+
 ```text
 ALPR-Demo-React-Native/
-├── react-native-qsvalpr/   Vehicle Recognition SDK package: TypeScript API, Android module, iOS module
+├── react-native-qsvalpr/   Vehicle Recognition SDK package: TypeScript API, Android module
 └── alpr_demo/              ALPR Demo app (uses react-native-qsvalpr)
 ```
 
-- **Live camera:** the back camera. Boxes and plate text are drawn over the preview, and a status line shows each frame.
+- **Live camera:** the back camera, in landscape, as in the Flutter sample. Boxes and plate text are drawn over the preview.
 - **Gallery:** pick a photo; the annotated image and the results are shown.
 - **Settings:** which vehicle and plate details to read, and the thresholds.
 - **Quickstart:** the steps to add the package and read a first result.
 
 ## React Native package
 
-`react-native-qsvalpr` is the same Vehicle Recognition SDK as the native Android and iOS libraries, packaged for React Native. It uses the same models, licence and results. Only the calls are different: TypeScript instead of Kotlin or Swift. For the options, thresholds, regions and results, see the [SDK README](https://github.com/QazSmartVision-AI/ALPR-SDK-Android-iOS#readme).
+`react-native-qsvalpr` is the same Vehicle Recognition SDK as the native Android and iOS libraries, packaged for React Native. It uses the same models, the same licence and the same results. Only the calls are different: TypeScript instead of Kotlin or Swift. For the options, thresholds, regions and results, see the [SDK README](https://github.com/QazSmartVision-AI/ALPR-SDK-Android-iOS#readme).
 
 ### Add the package
 
@@ -43,31 +56,51 @@ Add `react-native-qsvalpr` to your app with a path to the package folder:
 npm install ../react-native-qsvalpr
 ```
 
-Then rebuild the app. The Android library and the iOS framework are included in the package.
+Then rebuild the app. The Android library is included in the package.
+
+### Platform setup
+
+- **Android:** minimum SDK 24 (Android 7.0). For the live camera, the package declares the camera permission; your app asks the user for it at run time (`PermissionsAndroid`).
+- **iOS:** minimum deployment target 16.0. Photo recognition works on iOS; the live camera is Android-only in this version. Install the pods with `cd ios && pod install` in your app.
 
 ### Use it
 
-Create one engine, keep it, and close it when you no longer need it:
+Create one `Alpr`, keep it, and close it when you no longer need it. Recognition runs in the background, off the JavaScript thread:
 
 ```ts
 import { Alpr } from 'react-native-qsvalpr';
 
-const alpr = await Alpr.create(licenseText);            // checks the licence, loads the models
-const result = await alpr.recognizePhoto(path, {        // a JPEG or PNG file path
+const alpr = await Alpr.create(licenseText);          // checks the licence and loads the models; throws AlprLicenseError if not valid
+
+const result = await alpr.recognizePhoto(path, {       // path to a JPEG or PNG file
   color: true,
   makeModel: true,
   inVehicleOnly: true,
   score: 0.5,
+  minRecognitionScore: 0.1,
 });
 
+for (const vehicle of result.vehicles) {
+  console.log(vehicle.bounds, vehicle.makeModel?.label ?? 'Vehicle');
+}
 for (const plate of result.plates) {
-  console.log(plate.text, plate.country ?? '-');
+  console.log(plate.text, plate.country ?? '-', Math.round(plate.recognitionScore * 100) + '%');
 }
 
-await alpr.close();
+await alpr.close();                                   // when you no longer need the engine
 ```
 
-On Android, the live camera is a view. It shows the back camera and reports each frame through `onResult`:
+To read only part of the image, pass a region. Its values are fractions (0 to 1) of the width and height:
+
+```ts
+const part = await alpr.recognizePhoto(path, {
+  region: { left: 0.2, top: 0.4, right: 0.8, bottom: 1.0 },
+});
+```
+
+### Live camera
+
+On Android, `AlprCamera` shows the back camera in landscape and reports each frame through `onResult`. The frames are converted and read on the device; the plugin passes the YUV planes to the SDK, which converts them natively, so no bitmap is made.
 
 ```tsx
 import { AlprCamera } from 'react-native-qsvalpr';
@@ -75,19 +108,20 @@ import { AlprCamera } from 'react-native-qsvalpr';
 <AlprCamera
   style={{ flex: 1 }}
   alpr={alpr}
-  settings={{ color: true }}
+  settings={{ color: true, makeModel: true }}
   active
   onResult={(result) => setBoxes(result)}
   onError={(message) => console.warn(message)}
 />
 ```
 
-Camera permission is requested by the app (`PermissionsAndroid` on Android). The frames are converted and read on the device; they are not sent anywhere.
+Send the next frame only when the previous result is back, so the boxes stay current. The sample app's live screen does this.
 
-### Platform setup
+### Errors
 
-- **Android:** minimum SDK 24 (Android 7.0). The package declares the camera permission.
-- **iOS:** minimum deployment target 16.0. The live camera is Android-only in this version; photo recognition works on both. Add a camera usage description to `Info.plist` when you use the camera.
+- `AlprLicenseError`: the licence is missing, is for another application ID or bundle identifier, or has expired. The message says which.
+- `Error` from `recognizePhoto`: the image could not be read, or the engine was closed.
+- Invalid thresholds or regions are rejected by the SDK with an error that names the value.
 
 ## Requirements
 
@@ -103,33 +137,33 @@ Camera permission is requested by the app (`PermissionsAndroid` on Android). The
 
 ## Build and run
 
-1. Clone the repository and install the app's packages:
+1. Clone the repository. Get the packages for the sample app:
 
    ```sh
    cd alpr_demo
    npm install
    ```
 
-2. Start Metro, then run the app on a device or simulator:
+2. Start Metro, then run the app on a device:
 
    ```sh
    npx react-native start
-   npx react-native run-android      # or: npx react-native run-ios
+   npx react-native run-android
    ```
 
 For a device connected over USB, forward the Metro port so the app can reach it: `adb reverse tcp:8081 tcp:8081`.
 
 ## Licenses
 
-The SDK needs a license to run. Get a license for your app (below), then pass it to `Alpr.create` as a string that starts with `QSVL1.`. On Android the license is for your app's application ID; on iOS it is for your app's bundle identifier. The sample app includes a development license for its identifiers (`ai.qazsmartvision.alpr.demo` on Android and `ai.qazsmartvision.alpr.demo.ios` on iOS), so it runs as soon as you build it. Set your own in `alpr_demo/src/licenses.ts`.
+The SDK needs a license to run. Get a license for your app (below), then pass it to `Alpr.create` as a string that starts with `QSVL1.`. On Android the license is for your app's application ID. The sample apps include a development license for their identifiers (`ai.qazsmartvision.alpr.demo` on Android), so they run as soon as you build them. Set your own in `alpr_demo/src/licenses.ts`.
 
 **Free 30-day trial (self-service).** Sign up at [lic.qazsmartvision.com](https://lic.qazsmartvision.com/) with your company name and work email. The sign-in code arrives by email. Then:
 
-1. Choose **ALPR SDK**, and **Android** or **iOS**.
-2. Enter your application ID or bundle identifier, for example `com.yourcompany.yourapp`. You can enter several, one per line or separated by commas, or a prefix ending in `.*` to cover every ID under it.
+1. Choose **ALPR SDK**, and **Android**.
+2. Enter your application ID, for example `com.yourcompany.yourapp`. You can enter several, one per line or separated by commas, or a prefix ending in `.*` to cover every ID under it.
 3. Click **Generate trial license**. The key appears in a dialog. Copy it, and it stays under **License history**. Download the `.txt` file if you prefer.
 
-**Perpetual license (paid).** For a license with no expiry date, or for longer terms, email [info@qazsmartvision.com](mailto:info@qazsmartvision.com) with your company, the platforms you need, and your application IDs or bundle identifiers. Our team issues the license after payment.
+**Perpetual license (paid).** For a license with no expiry date, or for longer terms, email [info@qazsmartvision.com](mailto:info@qazsmartvision.com) with your company, the platforms you need, and your application IDs. Our team issues the license after payment.
 
 ## Support
 

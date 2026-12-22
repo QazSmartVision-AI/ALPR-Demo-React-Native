@@ -52,7 +52,7 @@ export function LiveScreen({ onBack, onSettings, revision }: { onBack: () => voi
     }
   };
 
-  const showCamera = Platform.OS === 'android' && granted && alpr && settings && !error;
+  const showCamera = granted && alpr && settings && !error;
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <TitleBar title="Live camera" onBack={onBack} onSettings={onSettings} />
@@ -71,9 +71,7 @@ export function LiveScreen({ onBack, onSettings, revision }: { onBack: () => voi
           </>
         ) : (
           <View style={styles.centre}>
-            <Text style={styles.message}>
-              {error ?? (Platform.OS !== 'android' ? 'The live camera is on Android in this version.' : status)}
-            </Text>
+            <Text style={styles.message}>{error ?? status}</Text>
           </View>
         )}
         <View style={styles.status}>
