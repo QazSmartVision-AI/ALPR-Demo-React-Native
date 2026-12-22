@@ -35,7 +35,7 @@ This repository contains the Vehicle Recognition SDK as a React Native package (
 
 ```text
 ALPR-Demo-React-Native/
-├── react-native-qsvalpr/   Vehicle Recognition SDK package: TypeScript API, Android module
+├── react-native-qsvalpr/   Vehicle Recognition SDK package: TypeScript API, Android and iOS modules
 └── alpr_demo/              ALPR Demo app (uses react-native-qsvalpr)
 ```
 
@@ -56,12 +56,17 @@ Add `react-native-qsvalpr` to your app with a path to the package folder:
 npm install ../react-native-qsvalpr
 ```
 
-Then rebuild the app. The Android library is included in the package.
+Then rebuild the app. The Android library and the iOS framework are included in the package. On iOS, install the pods (`cd ios && pod install`).
 
 ### Platform setup
 
 - **Android:** minimum SDK 24 (Android 7.0). For the live camera, the package declares the camera permission; your app asks the user for it at run time (`PermissionsAndroid`).
-- **iOS:** minimum deployment target 16.0. Photo recognition works on iOS; the live camera is Android-only in this version. Install the pods with `cd ios && pod install` in your app.
+- **iOS:** minimum deployment target 16.0. For the live camera, add a camera usage description to `Info.plist`, and allow landscape orientations (the live camera turns the app to landscape while it runs):
+
+  ```xml
+  <key>NSCameraUsageDescription</key>
+  <string>The camera reads vehicles and license plates in live view.</string>
+  ```
 
 ### Use it
 
@@ -100,7 +105,7 @@ const part = await alpr.recognizePhoto(path, {
 
 ### Live camera
 
-On Android, `AlprCamera` shows the back camera in landscape and reports each frame through `onResult`. The frames are converted and read on the device; the plugin passes the YUV planes to the SDK, which converts them natively, so no bitmap is made.
+`AlprCamera` shows the back camera in landscape, on Android and iOS, and reports each frame through `onResult`. The frames are converted and read on the device; the plugin passes the YUV planes to the SDK, which converts them natively, so no bitmap is made.
 
 ```tsx
 import { AlprCamera } from 'react-native-qsvalpr';
@@ -148,18 +153,18 @@ Send the next frame only when the previous result is back, so the boxes stay cur
 
    ```sh
    npx react-native start
-   npx react-native run-android
+   npx react-native run-android      # or: npx react-native run-ios
    ```
 
 For a device connected over USB, forward the Metro port so the app can reach it: `adb reverse tcp:8081 tcp:8081`.
 
 ## Licenses
 
-The SDK needs a license to run. Get a license for your app (below), then pass it to `Alpr.create` as a string that starts with `QSVL1.`. On Android the license is for your app's application ID. The sample apps include a development license for their identifiers (`ai.qazsmartvision.alpr.demo` on Android), so they run as soon as you build them. Set your own in `alpr_demo/src/licenses.ts`.
+The SDK needs a license to run. Get a license for your app (below), then pass it to `Alpr.create` as a string that starts with `QSVL1.`. On Android the license is for your app's application ID; on iOS it is for your app's bundle identifier. The sample app includes a development license for its identifiers (`ai.qazsmartvision.alpr.demo` on Android and `ai.qazsmartvision.alpr.demo.ios` on iOS), so it runs as soon as you build it. Set your own in `alpr_demo/src/licenses.ts`.
 
 **Free 30-day trial (self-service).** Sign up at [lic.qazsmartvision.com](https://lic.qazsmartvision.com/) with your company name and work email. The sign-in code arrives by email. Then:
 
-1. Choose **ALPR SDK**, and **Android**.
+1. Choose **ALPR SDK**, and **Android** or **iOS**.
 2. Enter your application ID, for example `com.yourcompany.yourapp`. You can enter several, one per line or separated by commas, or a prefix ending in `.*` to cover every ID under it.
 3. Click **Generate trial license**. The key appears in a dialog. Copy it, and it stays under **License history**. Download the `.txt` file if you prefer.
 
